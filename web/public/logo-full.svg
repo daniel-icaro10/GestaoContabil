@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" fill="none">
+  <defs>
+    <linearGradient id="g" x1="8" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#3730A3"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <rect x="13" y="38" width="11" height="12" rx="3" fill="#fff" fill-opacity=".5"/>
+  <rect x="26.5" y="29" width="11" height="21" rx="3" fill="#fff" fill-opacity=".78"/>
+  <rect x="40" y="19" width="11" height="31" rx="3" fill="#fff"/>
+  <circle cx="45.5" cy="11.5" r="3.5" fill="#FBBF24"/>
+  <text x="80" y="31" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="-0.5" fill="#0A1A3A">Diagnóstico</text>
+  <text x="80" y="54" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="500" letter-spacing="3" fill="#4F46E5">TRIBUTÁRIO</text>
+</svg>

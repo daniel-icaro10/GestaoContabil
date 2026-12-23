@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { maskCpfCnpj } from '../lib/format';
 import { Alert, Button, Field, Input } from '../components/ui';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { LogoMark } from '../components/Logo';
 
 export default function Login() {
   const { login, register, setup } = useAuth();
@@ -56,10 +57,11 @@ export default function Login() {
         <div className="absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex h-full flex-col justify-between p-12">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-fg text-bg">
-              <ShieldCheck size={16} />
+            <LogoMark size={40} />
+            <div className="leading-tight">
+              <p className="text-sm font-semibold tracking-tight">Diagnóstico</p>
+              <p className="label-xs !text-[9px]">Tributário Empresarial</p>
             </div>
-            <span className="text-sm font-semibold tracking-tight">Diagnóstico Tributário</span>
           </div>
           <div className="max-w-md">
             <p className="label-xs mb-3">Planejamento tributário inteligente</p>
@@ -88,9 +90,7 @@ export default function Login() {
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm animate-enter">
           <div className="mb-8 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-fg text-bg">
-              <ShieldCheck size={17} />
-            </div>
+            <LogoMark size={40} />
           </div>
           <h2 className="text-2xl font-semibold tracking-tight">
             {isSetup ? 'Configuração inicial' : isSignup ? 'Criar conta' : 'Entrar'}

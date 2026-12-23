@@ -17,7 +17,6 @@ import {
   Plug,
   Receipt,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   User,
   Users,
@@ -31,6 +30,7 @@ import { dateBR, money } from '../lib/format';
 import { soma } from '../lib/tax';
 import { Badge, useToast } from './ui';
 import { ThemeToggle } from './ThemeToggle';
+import { LogoMark } from './Logo';
 
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Visão Geral', icon: LayoutGrid, end: true },
@@ -104,9 +104,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose(): void }) {
         )}
       >
         <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-navy">
-            <ShieldCheck size={15} />
-          </div>
+          <LogoMark size={30} className="shrink-0 rounded-lg ring-1 ring-white/15" />
           <div className="leading-tight">
             <p className="text-[13px] font-semibold tracking-tight text-white">Diagnóstico</p>
             <p className="label-xs !text-[9px] !text-white/45">{isAdmin ? 'Painel administrativo' : 'Tributário Empresarial'}</p>
