@@ -8,6 +8,7 @@ import { Alert, Card, CardTitle, ChartTooltip, PageHeader, Spinner, Stat, axisTi
 
 interface Stats {
   users: number;
+  companies: number;
   activeSubs: number;
   mrrCents: number;
   openInvoices: number;
@@ -41,7 +42,7 @@ export default function AdminDashboard() {
         </Alert>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Usuários" value={s.users} sub={`${s.activeSubs} com assinatura ativa`} icon={<Users size={16} />} />
+        <Stat label="Usuários" value={s.users} sub={`${s.activeSubs} com assinatura ativa · ${s.companies} empresas`} icon={<Users size={16} />} />
         <Stat label="Receita recorrente (MRR)" value={cents(s.mrrCents)} sub="Mensalizada" icon={<TrendingUp size={16} />} color="rgb(var(--ok))" />
         <Stat label="Recebido em 30 dias" value={cents(s.revenue30Cents)} icon={<CircleDollarSign size={16} />} />
         <Stat label="Cobranças em aberto" value={s.openInvoices} sub={cents(s.openAmountCents)} icon={<Receipt size={16} />} color="rgb(var(--warn))" />
@@ -67,6 +68,7 @@ export default function AdminDashboard() {
           <CardTitle>Atalhos</CardTitle>
           <div className="space-y-1">
             {[
+              { to: '/admin/clientes', label: 'Clientes e empresas', icon: Users },
               { to: '/admin/usuarios', label: 'Gerenciar usuários e permissões', icon: Users },
               { to: '/admin/faturas', label: 'Ver faturas', icon: Receipt },
               { to: '/admin/planos', label: 'Editar planos', icon: CircleDollarSign },

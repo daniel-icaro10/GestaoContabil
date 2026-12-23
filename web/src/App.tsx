@@ -25,6 +25,8 @@ import Configuracoes from './pages/Configuracoes';
 import Assinatura from './pages/Assinatura';
 import Perfil from './pages/Perfil';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import ClienteDetalhe from './pages/admin/ClienteDetalhe';
+import Clientes from './pages/admin/Clientes';
 import Usuarios from './pages/admin/Usuarios';
 import Planos from './pages/admin/Planos';
 import Faturas from './pages/admin/Faturas';
@@ -116,6 +118,8 @@ function Shell() {
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/sem-acesso" element={<NoAccess />} />
         <Route path="/admin" element={<AdminOnly><AdminDashboard /></AdminOnly>} />
+        <Route path="/admin/clientes" element={<AdminOnly><Clientes /></AdminOnly>} />
+        <Route path="/admin/clientes/:id" element={<AdminOnly><ClienteDetalhe /></AdminOnly>} />
         <Route path="/admin/usuarios" element={<AdminOnly><Usuarios /></AdminOnly>} />
         <Route path="/admin/planos" element={<AdminOnly><Planos /></AdminOnly>} />
         <Route path="/admin/faturas" element={<AdminOnly><Faturas /></AdminOnly>} />

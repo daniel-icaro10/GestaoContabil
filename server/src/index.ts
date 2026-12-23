@@ -4,7 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import { ZodError } from 'zod';
 import { env } from './env.js';
-import { closeDb, get, initDb, run } from './db.js';
+import { closeDb, get, initDb } from './db.js';
 import { HttpError } from './auth.js';
 import { appRouter } from './routes/app.js';
 import { adminRouter } from './routes/admin.js';
@@ -12,7 +12,7 @@ import { CoraError } from './cora.js';
 import { handleWebhook, runBillingJobs } from './billing.js';
 import { getCoraConfig, loadSettings } from './settings.js';
 import { announceSetup, needsSetup } from './setup.js';
-import { ensureDemoClient, ensurePresetAdmin } from './admin-seed.js';
+import { ensurePresetAdmin } from './admin-seed.js';
 
 await initDb();
 await loadSettings();
@@ -20,24 +20,6 @@ await loadSettings();
 // Administrador pré-cadastrado; se não houver nenhum, o primeiro acesso cria pela tela /setup.
 await ensurePresetAdmin();
 if (await needsSetup()) await announceSetup();
-
-// Planos de exemplo.
-if (!(await get('SELECT id FROM plans LIMIT 1'))) {
-  await run('INSERT INTO plans (name, description, price_cents, interval_months) VALUES (?, ?, ?, ?)', [
-    'Mensal',
-    'Acesso completo ao diagnóstico tributário, cobrado mensalmente.',
-    9900,
-    1,
-  ]);
-  await run('INSERT INTO plans (name, description, price_cents, interval_months) VALUES (?, ?, ?, ?)', [
-    'Anual',
-    'Acesso completo por 12 meses com desconto.',
-    99000,
-    12,
-  ]);
-}
-
-await ensureDemoClient();
 
 const app = express();
 app.set('trust proxy', true);

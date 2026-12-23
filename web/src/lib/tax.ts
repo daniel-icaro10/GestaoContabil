@@ -575,33 +575,3 @@ export function emptyCompany(responsavel = ''): CompanyData {
     },
   };
 }
-
-export function exampleCompany(responsavel = 'Contador Responsável'): CompanyData {
-  return {
-    empresa: {
-      razaoSocial: 'Empresa Exemplo Ltda',
-      nomeFantasia: 'Exemplo',
-      cnpj: '12.345.678/0001-90',
-      cidade: 'São Paulo',
-      estado: 'SP',
-      cnaePrincipal: '4751-2/01',
-      cnaesSecundarios: '',
-      atividadePrincipal: 'Comércio de equipamentos de informática',
-      tipoAtividade: 'Comércio',
-      regimeAtual: 'Simples Nacional',
-      atividadeEspecifica: 'Não',
-      periodoAnalise: '2024',
-      usuarioResponsavel: responsavel,
-    },
-    faturamento: { meses: [150000, 148000, 162000, 155000, 160000, 145000, 158000, 172000, 165000, 155000, 170000, 210000] },
-    folha: { salarios: 230000, proLabore: 36000, inssPatronal: 63800, fgts: 26400, beneficios: 21600, encargos: 18000, outrasDespesasPessoal: 9600 },
-    custos: {
-      mercadorias: 720000, cmv: 0, materiaPrima: 0, fretes: 36000, energia: 24000, insumos: 12000, servicosOperacao: 18000, outrosCustos: 12000,
-      aluguel: 60000, administrativas: 24000, comerciais: 48000, financeiras: 12000, marketing: 24000, software: 18000, honorarios: 24000, depreciacao: 12000, outrasDespesas: 6000,
-    },
-    creditos: {
-      pisCofinsCompras: 720000, pisCofinsMateriaPrima: 0, pisCofinsEnergia: 24000, pisCofinsFretes: 36000, pisCofinsServicosInsumos: 18000,
-      pisCofinsAtivoImobilizado: 0, pisCofinsOutros: 0, icmsCompras: 86400, outrosCreditos: 0,
-    },
-  };
-}

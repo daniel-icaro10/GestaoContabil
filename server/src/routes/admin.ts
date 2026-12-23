@@ -28,6 +28,7 @@ import {
   type Plan,
 } from '../billing.js';
 import { env } from '../env.js';
+import { companyData, serializeCompany } from './app.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireAdmin);
@@ -40,6 +41,7 @@ adminRouter.get('/stats', async (_req, res) => {
   const now = new Date().toISOString();
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const users = (await get<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE role = 'user'`))!.n;
+  const companies = (await get<{ n: number }>('SELECT COUNT(*) AS n FROM companies'))!.n;
   const activeSubs = (await get<{ n: number }>(
     'SELECT COUNT(*) AS n FROM subscriptions WHERE current_period_end >= ?',
     [now],
@@ -63,6 +65,7 @@ adminRouter.get('/stats', async (_req, res) => {
   )).reverse();
   res.json({
     users,
+    companies,
     activeSubs,
     mrrCents: Math.round(mrr),
     openInvoices: openInvoices.n,
@@ -206,6 +209,40 @@ adminRouter.post('/users/:id/revoke', async (req, res) => {
   res.json(await adminUserView((await get<UserRow>('SELECT * FROM users WHERE id = ?', [id]))!));
 });
 
+// ---------------- Empresas de todos os clientes ----------------
+
+type CompanyRow = { id: number; user_id: number; data: string; created_at: string; updated_at: string };
+
+async function companyView(row: CompanyRow) {
+  const owner = await get<{ name: string; email: string }>('SELECT name, email FROM users WHERE id = ?', [row.user_id]);
+  return { ...serializeCompany(row), userId: row.user_id, userName: owner?.name ?? '', userEmail: owner?.email ?? '' };
+}
+
+adminRouter.get('/companies', async (_req, res) => {
+  const rows = await all<CompanyRow & { user_name: string; user_email: string }>(
+    `SELECT c.*, u.name AS user_name, u.email AS user_email
+     FROM companies c JOIN users u ON u.id = c.user_id ORDER BY c.updated_at DESC`,
+  );
+  res.json(rows.map((r) => ({ ...serializeCompany(r), userId: r.user_id, userName: r.user_name, userEmail: r.user_email })));
+});
+
+adminRouter.put('/companies/:id', async (req, res) => {
+  const id = idParam(req);
+  const data = companyData.parse(req.body);
+  const { changes } = await run('UPDATE companies SET data = ?, updated_at = now() WHERE id = ?', [JSON.stringify(data), id]);
+  if (!changes) throw new HttpError(404, 'Empresa não encontrada');
+  res.json(await companyView((await get<CompanyRow>('SELECT * FROM companies WHERE id = ?', [id]))!));
+});
+
+adminRouter.delete('/companies/:id', async (req, res) => {
+  const id = idParam(req);
+  const row = await get<CompanyRow>('SELECT * FROM companies WHERE id = ?', [id]);
+  if (!row) throw new HttpError(404, 'Empresa não encontrada');
+  await run('UPDATE users SET current_company_id = NULL WHERE current_company_id = ?', [id]);
+  await run('DELETE FROM companies WHERE id = ?', [id]);
+  res.status(204).end();
+});
+
 // ---------------- Planos ----------------
 
 const planBody = z.object({
@@ -270,11 +307,22 @@ adminRouter.delete('/plans/:id', async (req, res) => {
 
 adminRouter.get('/invoices', async (req, res) => {
   const status = typeof req.query.status === 'string' ? req.query.status : '';
+  const userId = Number(req.query.userId);
+  const where: string[] = [];
+  const params: (string | number)[] = [];
+  if (status) {
+    where.push('i.status = ?');
+    params.push(status);
+  }
+  if (Number.isInteger(userId) && userId > 0) {
+    where.push('i.user_id = ?');
+    params.push(userId);
+  }
   const rows = await all(
     `SELECT i.*, u.name AS user_name, u.email AS user_email, p.name AS plan_name
      FROM invoices i JOIN users u ON u.id = i.user_id LEFT JOIN plans p ON p.id = i.plan_id
-     ${status ? 'WHERE i.status = ?' : ''} ORDER BY i.id DESC LIMIT 500`,
-    status ? [status] : [],
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY i.id DESC LIMIT 500`,
+    params,
   );
   res.json(rows);
 });
@@ -302,6 +350,10 @@ adminRouter.post('/invoices/:id/cancel', async (req, res) => {
 // Baixa manual (ex.: pagamento recebido fora da Cora).
 adminRouter.post('/invoices/:id/mark-paid', async (req, res) => {
   const inv = await findInvoice(idParam(req));
+  if (inv.applied) throw new HttpError(400, 'Esta fatura já foi paga.');
+  if (inv.status === 'CANCELLED' || inv.status === 'ERROR') {
+    throw new HttpError(400, 'Fatura cancelada ou com erro não pode receber baixa manual.');
+  }
   await run('UPDATE invoices SET manual = 1 WHERE id = ?', [inv.id]);
   await applyPayment(inv);
   res.json(await findInvoice(inv.id));

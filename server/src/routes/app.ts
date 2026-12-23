@@ -7,6 +7,7 @@ import {
   checkLoginLimit,
   clearLoginFailures,
   idParam,
+  rateLimit,
   registerLoginFailure,
   publicUser,
   requireAuth,
@@ -81,6 +82,7 @@ appRouter.post('/auth/setup', async (req, res) => {
 
 appRouter.post('/auth/register', async (req, res) => {
   if (await needsSetup()) throw new HttpError(403, 'O sistema ainda não foi configurado pelo administrador.');
+  rateLimit('register', req.ip ?? 'desconhecido', 5, 60 * 60_000, 'Muitos cadastros deste endereço. Tente novamente mais tarde.');
   const settings = getSettings();
   if (!settings.allowSignup) throw new HttpError(403, 'Cadastro desabilitado. Solicite acesso ao administrador.');
   const body = z
@@ -92,7 +94,7 @@ appRouter.post('/auth/register', async (req, res) => {
     [
       body.name,
       body.email,
-      bcrypt.hashSync(body.password, 10),
+      await bcrypt.hash(body.password, 10),
       'user',
       JSON.stringify(settings.defaultModules),
       body.document?.replace(/\D/g, '') || null,
@@ -102,15 +104,20 @@ appRouter.post('/auth/register', async (req, res) => {
   res.status(201).json({ token: signToken(user), ...(await sessionPayload(user)) });
 });
 
+// Hash de uma senha qualquer: comparado quando o e-mail não existe, para o tempo de resposta não revelar quais e-mails têm conta.
+const DUMMY_HASH = bcrypt.hashSync('senha-inexistente', 10);
+
 appRouter.post('/auth/login', async (req, res) => {
   const body = z.object({ email, password: z.string().min(1) }).parse(req.body);
-  checkLoginLimit(body.email);
+  const ip = req.ip ?? 'desconhecido';
+  checkLoginLimit(ip, body.email);
   const user = await get<UserRow>('SELECT * FROM users WHERE email = ?', [body.email]);
-  if (!user || !bcrypt.compareSync(body.password, user.password_hash)) {
-    registerLoginFailure(body.email);
+  const ok = await bcrypt.compare(body.password, user?.password_hash ?? DUMMY_HASH);
+  if (!user || !ok) {
+    registerLoginFailure(ip, body.email);
     throw new HttpError(401, 'E-mail ou senha incorretos');
   }
-  clearLoginFailures(body.email);
+  clearLoginFailures(ip, body.email);
   if (!user.active) throw new HttpError(403, 'Usuário desativado. Contate o administrador.');
   res.json({ token: signToken(user), ...(await sessionPayload(user)) });
 });
@@ -148,8 +155,9 @@ appRouter.put('/auth/profile', requireAuth, async (req, res) => {
 // ---------------- Empresas e análises ----------------
 // Leitura: qualquer módulo liberado. Criar/excluir empresas: módulo Principal. Editar dados: Principal ou Dados Financeiros.
 const anyModule = requireModule();
+const MAX_COMPANIES_PER_USER = 100;
 
-const companyData = z.object({
+export const companyData = z.object({
   empresa: z.record(z.string(), z.any()),
   faturamento: z.object({ meses: z.array(z.number()).length(12), categorias: z.record(z.string(), z.number()).optional() }),
   folha: z.record(z.string(), z.number()),
@@ -157,7 +165,7 @@ const companyData = z.object({
   creditos: z.record(z.string(), z.number()),
 });
 
-function serializeCompany(row: { id: number; data: string; created_at: string; updated_at: string }) {
+export function serializeCompany(row: { id: number; data: string; created_at: string; updated_at: string }) {
   return { id: row.id, ...JSON.parse(row.data), createdAt: row.created_at, updatedAt: row.updated_at };
 }
 
@@ -180,6 +188,10 @@ appRouter.post('/companies', requireAuth, requireSubscription, anyModule, async 
   const hasCompany = await get('SELECT id FROM companies WHERE user_id = ? LIMIT 1', [req.user!.id]);
   if (hasCompany && !(await userModules(req.user!)).includes('principal')) {
     throw new HttpError(403, 'Você não tem permissão para cadastrar empresas.');
+  }
+  const total = (await get<{ n: number }>('SELECT COUNT(*) AS n FROM companies WHERE user_id = ?', [req.user!.id]))!.n;
+  if (total >= MAX_COMPANIES_PER_USER) {
+    throw new HttpError(400, `Limite de ${MAX_COMPANIES_PER_USER} empresas por conta atingido.`);
   }
   const data = companyData.parse(req.body);
   const lastId = await insert('INSERT INTO companies (user_id, data) VALUES (?, ?)', [req.user!.id, JSON.stringify(data)]);

@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from '../lib/api';
 import {
   calcTodos,
-  exampleCompany,
   emptyCompany,
   mergeTaxConfig,
   type CompanyData,
@@ -88,8 +87,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let list = first;
       if (seq !== loadSeq.current) return;
       if (list.length === 0) {
-        // Primeiro acesso: cria uma análise de exemplo para o usuário explorar o sistema.
-        const created = await api<CompanyRecord>('/companies', { body: exampleCompany(userName || undefined) });
+        // Primeiro acesso: cria uma empresa em branco (a interface sempre espera ao menos uma).
+        const created = await api<CompanyRecord>('/companies', { body: emptyCompany(userName || undefined) });
         list = [created];
       }
       if (seq !== loadSeq.current) return;

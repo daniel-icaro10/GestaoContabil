@@ -34,6 +34,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Visão Geral', icon: LayoutGrid, end: true },
+  { to: '/admin/clientes', label: 'Clientes e Empresas', icon: Building2 },
   { to: '/admin/usuarios', label: 'Usuários e Permissões', icon: Users },
   { to: '/admin/planos', label: 'Planos', icon: Package },
   { to: '/admin/faturas', label: 'Faturas', icon: Receipt },
@@ -355,7 +356,7 @@ export function Layout({ children, showCompany }: { children: ReactNode; showCom
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   const { current } = useApp();
-  const title = ROUTE_TITLES[pathname] ?? pageLabel(pathname.slice(1));
+  const title = ROUTE_TITLES[pathname] ?? (pathname.startsWith('/admin/clientes/') ? 'Cliente' : pageLabel(pathname.slice(1)));
 
   return (
     <div className="min-h-full">

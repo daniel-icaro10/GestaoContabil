@@ -2,10 +2,15 @@ import { useApp } from '../context/AppContext';
 import { UFS, maskCnpj } from '../lib/format';
 import { ATIVIDADES_ESPECIFICAS, REGIMES, TIPOS_ATIVIDADE, type Regime, type TipoAtividade } from '../lib/tax';
 import { Field, Input, Select } from './ui';
+import type { Empresa } from '../lib/tax';
 
 export function EmpresaForm() {
   const { data, setEmpresa } = useApp();
-  const e = data.empresa;
+  return <EmpresaFields value={data.empresa} onChange={setEmpresa} />;
+}
+
+/** Campos da empresa sem vínculo com o contexto do app (usado também pela administração). */
+export function EmpresaFields({ value: e, onChange: setEmpresa }: { value: Empresa; onChange(patch: Partial<Empresa>): void }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="Razão social" className="sm:col-span-2">

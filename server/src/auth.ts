@@ -125,26 +125,63 @@ export function idParam(req: Request): number {
   return id;
 }
 
-// Limite de tentativas de login por e-mail (memória do processo): 10 erros em 15 minutos bloqueiam.
+// Limite de tentativas de login (memória do processo). A chave combina IP + e-mail, para que um desconhecido
+// não consiga bloquear a conta de outra pessoa; um teto por IP barra quem testa muitos e-mails.
 const LOGIN_WINDOW = 15 * 60_000;
-const LOGIN_MAX = 10;
+const LOGIN_MAX_PER_ACCOUNT = 10;
+const LOGIN_MAX_PER_IP = 40;
 const loginFails = new Map<string, { n: number; until: number }>();
 
-export function checkLoginLimit(key: string) {
+const accountKey = (ip: string, email: string) => `a:${ip}|${email}`;
+const ipKey = (ip: string) => `i:${ip}`;
+
+function overLimit(key: string, max: number) {
   const f = loginFails.get(key);
-  if (f && f.until > Date.now() && f.n >= LOGIN_MAX) {
-    throw new HttpError(429, 'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.');
-  }
+  return Boolean(f && f.until > Date.now() && f.n >= max);
 }
 
-export function registerLoginFailure(key: string) {
+function bump(key: string) {
   const now = Date.now();
   const f = loginFails.get(key);
   if (!f || f.until <= now) loginFails.set(key, { n: 1, until: now + LOGIN_WINDOW });
   else f.n++;
-  if (loginFails.size > 10_000) for (const [k, v] of loginFails) if (v.until <= now) loginFails.delete(k);
 }
 
-export function clearLoginFailures(key: string) {
-  loginFails.delete(key);
+function sweep() {
+  if (loginFails.size <= 10_000) return;
+  const now = Date.now();
+  for (const [k, v] of loginFails) if (v.until <= now) loginFails.delete(k);
+}
+
+export function checkLoginLimit(ip: string, email: string) {
+  if (overLimit(accountKey(ip, email), LOGIN_MAX_PER_ACCOUNT) || overLimit(ipKey(ip), LOGIN_MAX_PER_IP)) {
+    throw new HttpError(429, 'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.');
+  }
+}
+
+export function registerLoginFailure(ip: string, email: string) {
+  bump(accountKey(ip, email));
+  bump(ipKey(ip));
+  sweep();
+}
+
+export function clearLoginFailures(ip: string, email: string) {
+  loginFails.delete(accountKey(ip, email));
+}
+
+// Limite genérico por IP (ex.: cadastros): `max` ocorrências por janela.
+const hits = new Map<string, { n: number; until: number }>();
+
+export function rateLimit(bucket: string, ip: string, max: number, windowMs: number, message: string) {
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  const h = hits.get(key);
+  if (!h || h.until <= now) {
+    hits.set(key, { n: 1, until: now + windowMs });
+  } else if (h.n >= max) {
+    throw new HttpError(429, message);
+  } else {
+    h.n++;
+  }
+  if (hits.size > 10_000) for (const [k, v] of hits) if (v.until <= now) hits.delete(k);
 }

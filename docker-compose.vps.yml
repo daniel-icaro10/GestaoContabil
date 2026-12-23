@@ -28,7 +28,8 @@ services:
     image: gestaocontabil-app
     restart: unless-stopped
     ports:
-      - "3500:3333"
+      # Atrás de proxy (Traefik/Easypanel) no mesmo host, defina APP_BIND=127.0.0.1 no .env.vps para não expor HTTP puro.
+      - "${APP_BIND:-0.0.0.0}:3500:3333"
     env_file:
       - path: .env.vps
         required: false

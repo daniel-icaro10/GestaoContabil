@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, ChevronRight, Copy, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Building2, ChevronRight, Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useApp, type CompanyRecord } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { dateBR, money } from '../lib/format';
-import { REGIME_COLORS, exampleCompany, soma } from '../lib/tax';
+import { REGIME_COLORS, soma } from '../lib/tax';
 import { Badge, Button, Card, Empty, Modal, PageHeader, clsx, useToast } from '../components/ui';
 
 export default function Empresas() {
   const app = useApp();
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -38,10 +38,10 @@ export default function Empresas() {
     navigate('/nova-analise');
   };
 
-  const create = async (example?: boolean) => {
+  const create = async () => {
     setBusy(true);
     try {
-      await app.createCompany(example ? exampleCompany(session?.user.name) : undefined);
+      await app.createCompany(undefined);
       app.setNovaAnaliseStep(0);
       if (can('nova-analise')) navigate('/nova-analise');
       else toast('Empresa criada.');
@@ -63,10 +63,7 @@ export default function Empresas() {
         description="Gerencie as empresas cadastradas e abra análises anteriores."
         actions={
           <>
-            <Button variant="outline" icon={<Sparkles size={14} />} onClick={() => create(true)} disabled={busy}>
-              Carregar exemplo
-            </Button>
-            <Button icon={<Plus size={14} />} onClick={() => create()} loading={busy}>
+            <Button icon={<Plus size={14} />} onClick={create} loading={busy}>
               Nova empresa
             </Button>
           </>
