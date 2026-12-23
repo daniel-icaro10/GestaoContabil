@@ -73,7 +73,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   companiesRef.current = companies;
 
   // Sem nenhum módulo liberado não há dados para carregar.
-  const enabled = Boolean(session?.access.hasAccess && session.user.permissions.length);
+  // O administrador não usa as telas de análise, então nada é carregado (nem criado) para ele.
+  const enabled = Boolean(session && session.user.role !== 'admin' && session.access.hasAccess && session.user.permissions.length);
   const userName = session?.user.name ?? '';
 
   // Cada carga recebe um número; respostas de cargas antigas (ex.: de um usuário que já saiu) são descartadas.

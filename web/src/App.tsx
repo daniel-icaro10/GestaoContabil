@@ -53,8 +53,9 @@ const SCREENS: Record<PageId, () => ReactElement> = {
 
 /** Tela do sistema: exige assinatura ativa, permissão e dados carregados. */
 function Screen({ id }: { id: PageId }) {
-  const { session, can } = useAuth();
+  const { session, can, isAdmin } = useAuth();
   const app = useApp();
+  if (isAdmin) return <Navigate to="/admin" replace />;
   if (!session!.access.hasAccess) return <Navigate to="/assinatura" replace />;
   if (!can(id)) return <Navigate to="/sem-acesso" replace />;
   if (app.error)
@@ -73,6 +74,7 @@ function Screen({ id }: { id: PageId }) {
 
 function Home() {
   const { session, can, isAdmin } = useAuth();
+  if (isAdmin) return <Navigate to="/admin" replace />;
   if (!session!.access.hasAccess) return <Navigate to="/assinatura" replace />;
   const first = PAGES.find((p) => can(p.id));
   if (first) return <Navigate to={`/${first.id}`} replace />;
@@ -108,7 +110,7 @@ function Shell() {
   }
   const isAppPage = PAGES.some((p) => pathname === `/${p.id}`);
   return (
-    <Layout showCompany={isAppPage && session.access.hasAccess}>
+    <Layout showCompany={isAppPage && session.access.hasAccess && session.user.role !== 'admin'}>
       <Routes>
         <Route path="/" element={<Home />} />
         {PAGES.map((p) => (

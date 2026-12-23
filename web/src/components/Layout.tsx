@@ -87,7 +87,8 @@ function NavItem({ to, icon: Icon, label, end, onClick }: { to: string; icon: an
 function Sidebar({ open, onClose }: { open: boolean; onClose(): void }) {
   const { session, can, isAdmin } = useAuth();
   const locked = Boolean(session && session.access.requireSubscription && !session.access.hasAccess);
-  const groups = MODULES.map((m) => ({ group: m.label, items: modulePages(m.id).filter((p) => can(p.id)) })).filter(
+  // O administrador só enxerga a área administrativa — as telas de análise são exclusivas dos clientes.
+  const groups = isAdmin ? [] : MODULES.map((m) => ({ group: m.label, items: modulePages(m.id).filter((p) => can(p.id)) })).filter(
     (g) => g.items.length,
   );
   return (
@@ -108,7 +109,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose(): void }) {
           </div>
           <div className="leading-tight">
             <p className="text-[13px] font-semibold tracking-tight text-white">Diagnóstico</p>
-            <p className="label-xs !text-[9px] !text-white/45">Tributário Empresarial</p>
+            <p className="label-xs !text-[9px] !text-white/45">{isAdmin ? 'Painel administrativo' : 'Tributário Empresarial'}</p>
           </div>
           <button className="ml-auto rounded p-1 text-white/60 hover:text-white lg:hidden" onClick={onClose} aria-label="Fechar menu">
             <X size={16} />
