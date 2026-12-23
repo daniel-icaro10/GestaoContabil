@@ -127,13 +127,6 @@ function Sidebar({ open, onClose }: { open: boolean; onClose(): void }) {
                 </div>
               </div>
             ))}
-          <div>
-            <p className="label-xs mb-1.5 px-2.5 !text-white/35">Conta</p>
-            <div className="space-y-px">
-              {!isAdmin && <NavItem to="/assinatura" icon={CircleDollarSign} label="Assinatura" onClick={onClose} />}
-              <NavItem to="/perfil" icon={User} label="Meu Perfil" onClick={onClose} />
-            </div>
-          </div>
           {isAdmin && (
             <div>
               <p className="label-xs mb-1.5 px-2.5 !text-white/35">Administração</p>
@@ -144,6 +137,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose(): void }) {
               </div>
             </div>
           )}
+          <div>
+            <p className="label-xs mb-1.5 px-2.5 !text-white/35">Conta</p>
+            <div className="space-y-px">
+              {!isAdmin && <NavItem to="/assinatura" icon={CircleDollarSign} label="Assinatura" onClick={onClose} />}
+              <NavItem to="/perfil" icon={User} label="Meu Perfil" onClick={onClose} />
+            </div>
+          </div>
         </nav>
         <div className="border-t border-white/10 px-5 py-3">
           <p className="num text-[10px] text-white/35">v3.0 · {new Date().getFullYear()}</p>

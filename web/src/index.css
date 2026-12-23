@@ -91,6 +91,12 @@
   .table-clean th {
     @apply label-xs whitespace-nowrap border-b border-line px-4 py-2.5 text-left font-medium;
   }
+  .table-clean th.text-right {
+    text-align: right;
+  }
+  .table-clean th.text-center {
+    text-align: center;
+  }
   .table-clean td {
     @apply border-b border-line/70 px-4 py-2.5;
   }

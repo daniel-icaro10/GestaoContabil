@@ -134,7 +134,12 @@ export default function Clientes() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Clientes" value={users.length} sub={`${users.filter((u) => u.active).length} ativos`} icon={<Users size={16} />} />
         <Stat label="Assinaturas ativas" value={activeSubs} sub={`${users.length - activeSubs} sem assinatura ativa`} />
-        <Stat label="Empresas cadastradas" value={companies.length} icon={<Building2 size={16} />} />
+        <Stat
+          label="Empresas cadastradas"
+          value={companies.length}
+          sub={users.length ? `${(companies.length / users.length).toFixed(1).replace('.', ',')} por cliente em média` : undefined}
+          icon={<Building2 size={16} />}
+        />
         <Stat label="Faturamento somado (12m)" value={money(totalRevenue)} sub="Soma de todas as empresas" />
       </div>
 
@@ -166,10 +171,10 @@ export default function Clientes() {
                   <th />
                   <th>Cliente</th>
                   <th>Assinatura</th>
-                  <th className="text-right">Empresas</th>
-                  <th className="text-right">Faturamento (12m)</th>
-                  <th>Cadastro</th>
-                  <th>Status</th>
+                  <th className="hidden text-right md:table-cell">Empresas</th>
+                  <th className="hidden text-right md:table-cell">Faturamento (12m)</th>
+                  <th className="hidden md:table-cell">Cadastro</th>
+                  <th className="hidden sm:table-cell">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,15 +197,15 @@ export default function Clientes() {
                         <td>
                           <Badge tone={sb.tone}>{sb.label}</Badge>
                           {u.subscription?.periodEnd && (
-                            <p className="num mt-0.5 text-[11px] text-muted">
+                            <p className="num mt-0.5 hidden text-[11px] text-muted sm:block">
                               {u.subscription.planName} · até {dateBR(u.subscription.periodEnd)}
                             </p>
                           )}
                         </td>
-                        <td className="num text-right">{own.length}</td>
-                        <td className="num text-right">{money(own.reduce((s, c) => s + soma(c.faturamento.meses), 0))}</td>
-                        <td className="num text-xs text-muted">{dateBR(u.createdAt)}</td>
-                        <td>
+                        <td className="num hidden text-right md:table-cell">{own.length}</td>
+                        <td className="num hidden text-right md:table-cell">{money(own.reduce((s, c) => s + soma(c.faturamento.meses), 0))}</td>
+                        <td className="num hidden text-xs text-muted md:table-cell">{dateBR(u.createdAt)}</td>
+                        <td className="hidden sm:table-cell">
                           <span className={clsx('inline-flex items-center gap-1.5 text-xs', u.active ? 'text-ok' : 'text-muted')}>
                             <span className={clsx('h-1.5 w-1.5 rounded-full', u.active ? 'bg-ok' : 'bg-muted')} />
                             {u.active ? 'Ativo' : 'Inativo'}
@@ -209,57 +214,40 @@ export default function Clientes() {
                       </tr>
                       {expanded && (
                         <tr>
-                          <td />
-                          <td colSpan={6} className="bg-subtle/50 !p-0">
+                          <td colSpan={7} className="bg-subtle/50 !p-0">
                             {shown.length === 0 ? (
                               <p className="px-4 py-4 text-sm text-muted">Este cliente ainda não cadastrou empresas.</p>
                             ) : (
-                              <table className="w-full text-sm">
-                                <thead>
-                                  <tr className="text-left text-xs text-muted">
-                                    <th className="px-4 py-2 font-medium">Empresa</th>
-                                    <th className="px-4 py-2 font-medium">Regime</th>
-                                    <th className="px-4 py-2 font-medium">Atividade / UF</th>
-                                    <th className="px-4 py-2 text-right font-medium">Faturamento (12m)</th>
-                                    <th className="px-4 py-2 font-medium">Atualizado</th>
-                                    <th />
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {shown.map((c) => (
-                                    <tr key={c.id} className="border-t border-line">
-                                      <td className="px-4 py-2.5">
-                                        <p className="font-medium">{c.empresa.razaoSocial || 'Empresa sem nome'}</p>
-                                        <p className="num text-xs text-muted">{c.empresa.cnpj || '—'}</p>
-                                      </td>
-                                      <td className="px-4 py-2.5">
-                                        <span className="inline-flex items-center gap-1.5 text-xs">
-                                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: REGIME_COLORS[c.empresa.regimeAtual] }} />
-                                          {c.empresa.regimeAtual}
-                                        </span>
-                                      </td>
-                                      <td className="px-4 py-2.5 text-xs text-muted">
-                                        {c.empresa.tipoAtividade} · {c.empresa.estado}
-                                      </td>
-                                      <td className="num px-4 py-2.5 text-right">{money(soma(c.faturamento.meses))}</td>
-                                      <td className="num px-4 py-2.5 text-xs text-muted">{dateBR(c.updatedAt)}</td>
-                                      <td className="px-4 py-2.5">
-                                        <div className="flex justify-end gap-0.5">
-                                          <IconBtn
-                                            title="Ver e editar dados"
-                                            onClick={() => setEdit({ id: c.id, owner: u.name, data: structuredClone(pickData(c)) })}
-                                          >
-                                            <Pencil size={14} />
-                                          </IconBtn>
-                                          <IconBtn title="Excluir" danger onClick={() => setDel(c)}>
-                                            <Trash2 size={14} />
-                                          </IconBtn>
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                              <ul className="divide-y divide-line">
+                                {shown.map((c) => (
+                                  <li key={c.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+                                    <div className="min-w-0 flex-1 basis-full sm:basis-56">
+                                      <p className="truncate font-medium">{c.empresa.razaoSocial || 'Empresa sem nome'}</p>
+                                      <p className="num text-xs text-muted">{c.empresa.cnpj || '—'}</p>
+                                    </div>
+                                    <span className="hidden w-36 items-center sm:inline-flex gap-1.5 text-xs">
+                                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: REGIME_COLORS[c.empresa.regimeAtual] }} />
+                                      {c.empresa.regimeAtual}
+                                    </span>
+                                    <span className="hidden w-28 text-xs text-muted sm:block">
+                                      {c.empresa.tipoAtividade} · {c.empresa.estado}
+                                    </span>
+                                    <span className="num text-sm sm:w-36 sm:text-right">{money(soma(c.faturamento.meses))}</span>
+                                    <span className="num w-24 flex-1 text-xs text-muted sm:flex-none">{dateBR(c.updatedAt)}</span>
+                                    <div className="flex gap-0.5">
+                                      <IconBtn
+                                        title="Ver e editar dados"
+                                        onClick={() => setEdit({ id: c.id, owner: u.name, data: structuredClone(pickData(c)) })}
+                                      >
+                                        <Pencil size={14} />
+                                      </IconBtn>
+                                      <IconBtn title="Excluir" danger onClick={() => setDel(c)}>
+                                        <Trash2 size={14} />
+                                      </IconBtn>
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
                             )}
                           </td>
                         </tr>
